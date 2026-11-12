@@ -1,0 +1,169 @@
+project:
+  seed_list:
+  - 42
+  - 123
+  - 3407
+  output_dir: outputs/tacverse
+data:
+  source_sensor: GelSightNoMarker
+  target_sensors:
+  - MagicGripper
+  - MagicTac
+  - TacTip
+  - ViTac
+  - ViTacTip
+  official_classes:
+  - 0
+  - 1
+  - 2
+  - 3
+  - 4
+  - 5
+  - 6
+  - 7
+  - 8
+  split_protocol: official_ordered_numeric_suffix_60_20_20
+model:
+  architecture: sparsh_dino_small_patch16_224
+  checkpoint: weights/dino_vitsmall.safetensors
+  checkpoint_sha256: 4126ba669f0fbe62b50893f46185d021f86d7a3dc671ac6397b2e9e3b9aeb8b8
+  embedding_dim: 384
+  preprocessing: resize_to_tensor_no_channel_normalization
+  mean:
+  - 0.0
+  - 0.0
+  - 0.0
+  std:
+  - 1.0
+  - 1.0
+  - 1.0
+  display_name: Sparsh-DINO Small
+  input_channels: 6
+  pairing: duplicate_same_frame
+  pooling: mean_patch
+features:
+  cache_dir: features/tacverse/sparsh
+  batch_size: 256
+  num_workers: 8
+  amp: true
+linear_probe:
+  epochs: 80
+  batch_size: 1024
+  learning_rate: 0.003
+  weight_decay: 0.0001
+  train_holdout_fraction: 0.1
+  patience: 12
+fewshot:
+  fractions:
+  - 0.01
+  - 0.05
+  - 0.1
+  target_sensors:
+  - 0
+  - 1
+  - 2
+  - 3
+  - 5
+  - 6
+  tip_adapter:
+    alphas:
+    - 0.1
+    - 0.5
+    - 1.0
+    - 2.0
+    - 5.0
+    - 10.0
+    - 20.0
+    - 50.0
+    betas:
+    - 1.0
+    - 2.0
+    - 5.0
+    - 10.0
+    - 20.0
+  sitr_calib:
+    bottleneck: 48
+    condition_dim: 24
+    learning_rate: 0.002
+    weight_decay: 0.0005
+    epochs: 300
+    samples_per_class: 16
+    feature_noise: 0.015
+    source_anchor: 0.3
+    prototype_alignment: 0.35
+    compactness: 0.1
+    min_delta: 1.0e-05
+    patience: 80
+  anytouch_match:
+    bottleneck: 64
+    learning_rate: 0.002
+    weight_decay: 0.0005
+    epochs: 300
+    samples_per_class: 16
+    feature_noise: 0.015
+    source_anchor: 0.3
+    cross_sensor_match: 0.35
+    compactness: 0.1
+    min_delta: 1.0e-05
+    patience: 80
+  ctsrl_csm:
+    latent: 32
+    embedding_dim: 16
+    learning_rate: 0.0015
+    weight_decay: 0.0005
+    epochs: 300
+    samples_per_class: 16
+    feature_noise: 0.015
+    source_anchor: 0.3
+    cross_sensor_barlow: 0.1
+    compactness: 0.1
+    min_delta: 1.0e-05
+    patience: 80
+cognitive_adaptation:
+  population_memory:
+    temperature_by_fraction:
+      '0.01': 1.0
+      '0.05': 4.0
+      '0.10': 1.0
+    penultimate_shrinkage_by_fraction:
+      '0.01': 0.6
+      '0.05': 0.01
+      '0.10': 0.01
+    projected_shrinkage_by_fraction:
+      '0.01': 0.05
+      '0.05': 0.1
+      '0.10': 0.01
+    penultimate_prior_by_fraction:
+      '0.01': 0.6
+      '0.05': 0.5
+      '0.10': 0.5
+  recurrent_completion:
+    neighbors: 40
+    recurrence: 0.7
+    graph_temperature: 0.2
+    iterations: 10
+    preserve_class_prior: true
+  noise_normalization:
+    exponent_by_fraction:
+      '0.01': 0.6
+      '0.05': 0.6
+      '0.10': 0.6
+  uncertainty_gate:
+    minimum_recurrence: 0.7
+    maximum_recurrence: 0.9
+    uncertainty_power: 0.05
+    disagreement_weight: 1.0
+transductive_controls:
+  view: penultimate
+  standardize_from_support: true
+  laplacian_shot:
+    neighbors_by_fraction:
+      '0.01': 10
+      '0.05': 5
+      '0.10': 10
+    regularization_by_fraction:
+      '0.01': 0.7
+      '0.05': 1.0
+      '0.10': 1.0
+    iterations: 20
+dataset: tacverse

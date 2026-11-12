@@ -1,0 +1,185 @@
+project:
+  seed_list:
+  - 42
+  - 123
+  - 3407
+  output_dir: outputs/sitr
+data:
+  zip_path: data/sitr/classification_dataset.zip
+  root_in_zip: classification_dataset
+  splits:
+    train: train_set
+    test: val_set
+  sensors:
+    0: GelSightMini_1
+    1: GelSightMini_2
+    2: GelSightMini_3
+    3: GelSightMini_4
+    4: DIGIT
+    5: GelSightHex
+    6: GelSightWedge
+  source_sensor: 4
+  target_sensors:
+  - 0
+  - 1
+  - 2
+  - 3
+  - 5
+  - 6
+  official_classes:
+  - 0
+  - 2
+  - 3
+  - 4
+  - 5
+  - 7
+  - 8
+  - 9
+  - 10
+  - 11
+  - 13
+  - 14
+  - 15
+  - 16
+  - 17
+  - 18
+model:
+  architecture: vit_small_patch16_224
+  checkpoint: weights/tvl_enc_vits.pth
+  checkpoint_sha256: e2a081c2ec0b16474e411050c555c1389211d09f8a10ae11b2fb34c854abef0b
+  embedding_dim: 768
+  preprocessing: raw_rgb
+  mean:
+  - 0.29174602047139075
+  - 0.2971325588927249
+  - 0.2910404549605639
+  std:
+  - 0.18764469044810236
+  - 0.19467651810273057
+  - 0.21871583397361818
+features:
+  cache_dir: features/sitr/tvl
+  batch_size: 256
+  num_workers: 8
+  amp: true
+linear_probe:
+  epochs: 80
+  batch_size: 1024
+  learning_rate: 0.003
+  weight_decay: 0.0001
+  train_holdout_fraction: 0.1
+  patience: 12
+fewshot:
+  fractions:
+  - 0.01
+  - 0.05
+  - 0.1
+  target_sensors:
+  - 0
+  - 1
+  - 2
+  - 3
+  - 5
+  - 6
+  tip_adapter:
+    alphas:
+    - 0.1
+    - 0.5
+    - 1.0
+    - 2.0
+    - 5.0
+    - 10.0
+    - 20.0
+    - 50.0
+    betas:
+    - 1.0
+    - 2.0
+    - 5.0
+    - 10.0
+    - 20.0
+  sitr_calib:
+    bottleneck: 48
+    condition_dim: 24
+    learning_rate: 0.002
+    weight_decay: 0.0005
+    epochs: 300
+    samples_per_class: 16
+    feature_noise: 0.015
+    source_anchor: 0.3
+    prototype_alignment: 0.35
+    compactness: 0.1
+    min_delta: 1.0e-05
+    patience: 80
+  anytouch_match:
+    bottleneck: 64
+    learning_rate: 0.002
+    weight_decay: 0.0005
+    epochs: 300
+    samples_per_class: 16
+    feature_noise: 0.015
+    source_anchor: 0.3
+    cross_sensor_match: 0.35
+    compactness: 0.1
+    min_delta: 1.0e-05
+    patience: 80
+  ctsrl_csm:
+    latent: 32
+    embedding_dim: 16
+    learning_rate: 0.0015
+    weight_decay: 0.0005
+    epochs: 300
+    samples_per_class: 16
+    feature_noise: 0.015
+    source_anchor: 0.3
+    cross_sensor_barlow: 0.1
+    compactness: 0.1
+    min_delta: 1.0e-05
+    patience: 80
+cognitive_adaptation:
+  population_memory:
+    temperature_by_fraction:
+      '0.01': 1.0
+      '0.05': 4.0
+      '0.10': 1.0
+    penultimate_shrinkage_by_fraction:
+      '0.01': 0.6
+      '0.05': 0.01
+      '0.10': 0.01
+    projected_shrinkage_by_fraction:
+      '0.01': 0.05
+      '0.05': 0.1
+      '0.10': 0.01
+    penultimate_prior_by_fraction:
+      '0.01': 0.6
+      '0.05': 0.5
+      '0.10': 0.5
+  recurrent_completion:
+    neighbors: 40
+    recurrence: 0.7
+    graph_temperature: 0.2
+    iterations: 10
+    preserve_class_prior: true
+  noise_normalization:
+    exponent_by_fraction:
+      '0.01': 0.6
+      '0.05': 0.6
+      '0.10': 0.6
+  uncertainty_gate:
+    minimum_recurrence: 0.7
+    maximum_recurrence: 0.9
+    uncertainty_power: 0.05
+    disagreement_weight: 1.0
+transductive_controls:
+  view: penultimate
+  standardize_from_support: true
+  laplacian_shot:
+    neighbors_by_fraction:
+      '0.01': 10
+      '0.05': 5
+      '0.10': 10
+    regularization_by_fraction:
+      '0.01': 0.7
+      '0.05': 1.0
+      '0.10': 1.0
+    iterations: 20
+dataset: sitr
