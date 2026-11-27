@@ -31,13 +31,6 @@ class FrozenSparshDinoSmall(nn.Module):
         }
 
     def forward_views(self, images: torch.Tensor) -> dict[str, torch.Tensor]:
-        """Return two frozen, pooled populations from the final ViT blocks.
-
-        Sparsh-DINO has no projection head in the released inference backbone,
-        so cross-model BIDETA uses the penultimate and final normalized patch
-        populations.  Register tokens are deliberately excluded, matching the
-        official downstream decoders that consume patch tokens.
-        """
         with torch.no_grad():
             x = self.backbone.prepare_tokens_with_masks(images)
             previous = None
@@ -46,9 +39,6 @@ class FrozenSparshDinoSmall(nn.Module):
                 x = block(x)
             if previous is None:
                 raise RuntimeError("Sparsh backbone contains no transformer blocks")
-            # This released Sparsh build prepares [register, patch tokens]
-            # (197 = 1 + 14*14); unlike stock DINOv2 it has no extra CLS token.
-            # Keep this in sync with forward_features()["x_norm_patchtokens"].
             start = self.backbone.num_register_tokens
             penultimate_tokens = self.backbone.norm(previous)[:, start:]
             final_tokens = self.backbone.norm(x)[:, start:]

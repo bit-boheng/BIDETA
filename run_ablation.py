@@ -1,4 +1,3 @@
-"""SITR component ablation, Table 4."""
 import argparse
 from pathlib import Path
 import pandas as pd
@@ -9,7 +8,7 @@ from run_classification import load_views
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description='SITR component ablation, Table 4.')
     parser.add_argument('--config', required=True)
     parser.add_argument('--output', type=Path, default=Path('outputs/ablation'))
     args = parser.parse_args()

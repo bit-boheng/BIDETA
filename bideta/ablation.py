@@ -143,15 +143,19 @@ def evaluate_component_variants(task: dict, config: dict) -> list[tuple[str, np.
     gate = config["cognitive_adaptation"]["uncertainty_gate"]
     fraction_key = task["fraction_key"]
     exponent = config["cognitive_adaptation"]["noise_normalization"]["exponent_by_fraction"][fraction_key]
+    neighbors = graph_config["neighbors_by_fraction"][fraction_key]
+    temperature = graph_config["graph_temperature"]
+    iterations = graph_config["iterations_by_fraction"][fraction_key]
+    disagreement_weight = gate["disagreement_weight_by_fraction"][fraction_key]
     started = time.perf_counter()
-    raw_geometric = make_graph(task["raw"], graph_config["neighbors"], graph_config["graph_temperature"], "geometric")
-    standardized_geometric = make_graph(task["standardized"], graph_config["neighbors"], graph_config["graph_temperature"], "geometric")
+    raw_geometric = make_graph(task["raw"], neighbors, temperature, "geometric")
+    standardized_geometric = make_graph(task["standardized"], neighbors, temperature, "geometric")
     normalized = normalized_views(task, exponent)
-    normalized_geometric = make_graph(normalized, graph_config["neighbors"], graph_config["graph_temperature"], "geometric")
-    normalized_arithmetic = make_graph(normalized, graph_config["neighbors"], graph_config["graph_temperature"], "arithmetic")
+    normalized_geometric = make_graph(normalized, neighbors, temperature, "geometric")
+    normalized_arithmetic = make_graph(normalized, neighbors, temperature, "arithmetic")
     graph_setup = time.perf_counter() - started
     signals = {
-        "full": uncertainty(task, gate["disagreement_weight"]),
+        "full": uncertainty(task, disagreement_weight),
         "ambiguity_only": uncertainty(task, 0.0),
         "disagreement_only": uncertainty(task, 1.0),
     }
@@ -164,7 +168,7 @@ def evaluate_component_variants(task: dict, config: dict) -> list[tuple[str, np.
             output = anchor
         else:
             output = complete(
-                anchor, graph, task["class_prior"], graph_config["iterations"],
+                anchor, graph, task["class_prior"], iterations,
                 recurrence=graph_config["recurrence"], recurrence_signal=signal,
                 minimum_recurrence=gate["minimum_recurrence"],
                 maximum_recurrence=gate["maximum_recurrence"],

@@ -1,5 +1,4 @@
 from __future__ import annotations
-'TacQuad closed-set ranking (Table 3).\n\nThe object identities are shared between the labeled target support set and the\nheld-out target query frames, matching the closed-class few-shot structure of\nTables 1/2.  Frame positions are disjoint: support is sampled from positions\n0--11, positions 12--15 are a temporal guard band, and query uses 16--19.\n'
 import argparse
 import hashlib
 import json
@@ -23,8 +22,6 @@ BACKBONES = {'tvl': 'TVL ViT-Small', 'sparsh': 'Sparsh-DINO Small'}
 TARGETS = {1: 'GelSight Mini', 2: 'DuraGel'}
 FRACTIONS = (0.1, 0.2, 0.3)
 SEEDS = (42, 123, 3407)
-MODES = ('frame', 'pooled')
-METHODS = ('Frozen cosine', 'Tip-Adapter', 'SimpleShot', 'LaplacianShot', 'SITR-Calib Adapter', 'AnyTouch Match Adapter', 'CTSRL CSM Adapter', 'BIDETA')
 
 def seed_everything(seed: int) -> None:
     random.seed(seed)
@@ -90,14 +87,10 @@ def source_prototypes(store: dict[str, torch.Tensor], trials: list[str]) -> torc
     return F.normalize(torch.stack([store[trial][:12].mean(0) for trial in trials]), dim=-1)
 
 def build_query(store: dict[str, torch.Tensor], trials: list[str], mode: str) -> tuple[np.ndarray, np.ndarray]:
-    if mode == 'frame':
-        features = torch.cat([store[trial][16:20] for trial in trials])
-        labels = np.arange(len(trials)).repeat(4)
-    elif mode == 'pooled':
-        features = torch.stack([store[trial][16:20].mean(0) for trial in trials])
-        labels = np.arange(len(trials))
-    else:
+    if mode != 'frame':
         raise ValueError(mode)
+    features = torch.cat([store[trial][16:20] for trial in trials])
+    labels = np.arange(len(trials)).repeat(4)
     return (features.numpy(), labels)
 
 def tip_scores(query: np.ndarray, source_weight: torch.Tensor, support: torch.Tensor, support_labels: torch.Tensor, alpha: float, beta: float, leave_one_out: bool=False) -> np.ndarray:
@@ -187,12 +180,12 @@ def save(rows: list[dict], output: Path) -> None:
         frame.groupby(['mode', 'method', 'fraction', 'target_sensor'], as_index=False).agg(runs=('mrr', 'size'), recall_at_1_mean=('recall_at_1', 'mean'), recall_at_1_std=('recall_at_1', 'std'), recall_at_5_mean=('recall_at_5', 'mean'), mrr_mean=('mrr', 'mean'), mrr_std=('mrr', 'std')).to_csv(output / 'summary.csv', index=False)
 
 def main() -> None:
-    parser = argparse.ArgumentParser()
+    parser = argparse.ArgumentParser(description='Run TacQuad closed-set trial identity ranking.')
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--targets', default='1,2')
     parser.add_argument('--seeds', default='42,123,3407')
     parser.add_argument('--fractions', default='0.10,0.20,0.30')
-    parser.add_argument('--modes', default='frame,pooled')
+    parser.add_argument('--modes', choices=('frame',), default='frame')
     parser.add_argument('--model', choices=sorted(FEATURES), default='tvl')
     args = parser.parse_args()
     targets = tuple((int(value) for value in args.targets.split(',')))
@@ -245,7 +238,7 @@ def main() -> None:
                     started = time.perf_counter()
                     scores = laplacian_scores(task, transductive['laplacian_shot']['neighbors_by_fraction']['0.10'], transductive['laplacian_shot']['regularization_by_fraction']['0.10'], transductive['laplacian_shot']['iterations'])
                     append_record(rows, mode, target, fraction, seed, 'LaplacianShot', scores, labels, support_count, time.perf_counter() - started, details={'locked_configuration': '0.10'})
-                    for (method_id, display) in (('sitr_calib', 'SITR-Calib Adapter'), ('anytouch_match', 'AnyTouch Match Adapter'), ('ctsrl_csm', 'CTSRL CSM Adapter')):
+                    for (method_id, display) in (('sitr_calib', 'SITR-Support'), ('anytouch_match', 'AnyTouch Match Adapter'), ('ctsrl_csm', 'CTSRL CSM Adapter')):
                         (fit, fit_elapsed) = fits[method_id]
                         started = time.perf_counter()
                         scores = adapter_logits(fit, query_by_view['projected'], method_id, delta if method_id == 'sitr_calib' else None)

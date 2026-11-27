@@ -1,4 +1,3 @@
-"""SITR and TacVerse classification, Tables 1 and 2."""
 import argparse
 from pathlib import Path
 
@@ -49,7 +48,7 @@ def calibration_signatures(config):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description='SITR and TacVerse classification, Tables 1 and 2.')
     parser.add_argument('--config', required=True)
     parser.add_argument('--targets', default='')
     parser.add_argument('--fractions', default='')

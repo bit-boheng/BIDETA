@@ -44,7 +44,6 @@ class ResidualBottleneck(nn.Module):
 
 
 class CalibrationFiLMAdapter(ResidualBottleneck):
-    """SITR-inspired calibration-conditioned residual feature adapter."""
 
     def __init__(self, dim: int = 768, bottleneck: int = 48, condition_dim: int = 24) -> None:
         super().__init__(dim, bottleneck)
@@ -67,7 +66,6 @@ class CalibrationFiLMAdapter(ResidualBottleneck):
 
 
 class CrossSensorModulator(nn.Module):
-    """CTSRL-inspired feature-dependent channel modulator and residual adapter."""
 
     def __init__(self, dim: int = 768, latent: int = 48, embedding_dim: int = 24) -> None:
         super().__init__()
@@ -147,7 +145,6 @@ def fit_frozen_feature_adapter(
     calibration_delta: torch.Tensor | None = None,
     device: torch.device | str = "cuda",
 ) -> FitResult:
-    """Fit only a small post-encoder module; the cached TVL features are immutable."""
     torch.manual_seed(seed)
     device = torch.device(device)
     dim = source_features.shape[1]
@@ -281,7 +278,6 @@ def tuned_tip_adapter_predict(
     alphas: list[float],
     betas: list[float],
 ) -> tuple[torch.Tensor, dict[str, float]]:
-    """Select Tip-Adapter alpha/beta with leave-one-out support accuracy only."""
     support = F.normalize(support_features.float(), dim=-1)
     source_support_logits = support @ source_weight.T + source_bias
     affinity = support @ support.T

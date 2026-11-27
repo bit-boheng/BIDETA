@@ -72,7 +72,6 @@ def make_preprocess(mean: Sequence[float], std: Sequence[float]):
 
 
 class SITRZipDataset(Dataset):
-    """Read official SITR samples directly from the ZIP without extracting 140k files."""
 
     def __init__(
         self,
@@ -150,13 +149,6 @@ class SITRZipDataset(Dataset):
 
 
 class SITRCalibrationZipDataset(Dataset):
-    """Read the dedicated, non-task sensor calibration frames from the archive.
-
-    Calibration frame 0000 is the no-contact background. Frames 0001--0018 are
-    the sphere/cube contacts used by the official SITR protocol.  Some sensors
-    contain extra files; callers can explicitly cap ``sample_ids`` to avoid
-    silently changing the protocol.
-    """
 
     def __init__(
         self,

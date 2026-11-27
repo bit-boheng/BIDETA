@@ -3,7 +3,7 @@ project:
   - 42
   - 123
   - 3407
-  output_dir: outputs/sitr
+  output_dir: outputs/tacquad
 data:
   sensors:
     0: DIGIT
@@ -94,7 +94,7 @@ model:
   checkpoint: weights/tvl_enc_vits.pth
   checkpoint_sha256: e2a081c2ec0b16474e411050c555c1389211d09f8a10ae11b2fb34c854abef0b
   embedding_dim: 768
-  preprocessing: raw_rgb
+  preprocessing: bilinear_antialias_rgb
   mean:
   - 0.29174602047139075
   - 0.2971325588927249
@@ -105,28 +105,14 @@ model:
   - 0.21871583397361818
 features:
   cache_dir: features/tacquad
-  batch_size: 256
+  batch_size: 192
   num_workers: 8
   amp: true
-linear_probe:
-  epochs: 80
-  batch_size: 1024
-  learning_rate: 0.003
-  weight_decay: 0.0001
-  train_holdout_fraction: 0.1
-  patience: 12
 fewshot:
   fractions:
   - 0.1
   - 0.2
   - 0.3
-  target_sensors:
-  - 0
-  - 1
-  - 2
-  - 3
-  - 5
-  - 6
   tip_adapter:
     alphas:
     - 0.1
@@ -184,20 +170,12 @@ fewshot:
 cognitive_adaptation:
   population_memory:
     temperature_by_fraction:
-      '0.01': 1.0
-      '0.05': 4.0
       '0.10': 1.0
     penultimate_shrinkage_by_fraction:
-      '0.01': 0.6
-      '0.05': 0.01
       '0.10': 0.01
     projected_shrinkage_by_fraction:
-      '0.01': 0.05
-      '0.05': 0.1
       '0.10': 0.01
     penultimate_prior_by_fraction:
-      '0.01': 0.6
-      '0.05': 0.5
       '0.10': 0.5
   recurrent_completion:
     neighbors: 80
@@ -207,8 +185,6 @@ cognitive_adaptation:
     preserve_class_prior: true
   noise_normalization:
     exponent_by_fraction:
-      '0.01': 0.25
-      '0.05': 0.25
       '0.10': 0.25
   uncertainty_gate:
     minimum_recurrence: 0.6
@@ -220,12 +196,8 @@ transductive_controls:
   standardize_from_support: true
   laplacian_shot:
     neighbors_by_fraction:
-      '0.01': 10
-      '0.05': 5
       '0.10': 10
     regularization_by_fraction:
-      '0.01': 0.7
-      '0.05': 1.0
       '0.10': 1.0
     iterations: 20
 dataset: tacquad

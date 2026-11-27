@@ -41,7 +41,6 @@ class FrozenTVLEncoder(nn.Module):
         return F.normalize(self.encoder(images), dim=-1)
 
     def forward_views(self, images: torch.Tensor) -> dict[str, torch.Tensor]:
-        """Return frozen population responses before and after TVL projection."""
         tokens = self.encoder.forward_features(images)
         penultimate = self.encoder.forward_head(tokens, pre_logits=True)
         projected = self.encoder.head(penultimate)

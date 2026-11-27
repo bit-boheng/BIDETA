@@ -31,12 +31,6 @@ def normalized_uncertainty(probabilities: np.ndarray) -> np.ndarray:
     return -(probabilities * np.log(probabilities + 1e-12)).sum(1) / np.log(float(classes))
 
 def dual_population_metacognitive_uncertainty(accumulated_probabilities: np.ndarray, penultimate_probabilities: np.ndarray, projected_probabilities: np.ndarray, disagreement_weight: float) -> tuple[np.ndarray, dict[str, float]]:
-    """Combine ambiguity with cross-population epistemic disagreement.
-
-    Normalized entropy measures ambiguity shared by both memories. Jensen--
-    Shannon disagreement measures representational conflict between them.
-    Their mixture routes recurrence without observing a query label.
-    """
     ambiguity = normalized_uncertainty(accumulated_probabilities)
     mixture = 0.5 * (penultimate_probabilities + projected_probabilities)
     js_divergence = 0.5 * ((penultimate_probabilities * np.log((penultimate_probabilities + 1e-12) / (mixture + 1e-12))).sum(1) + (projected_probabilities * np.log((projected_probabilities + 1e-12) / (mixture + 1e-12))).sum(1)) / np.log(2.0)
@@ -45,12 +39,6 @@ def dual_population_metacognitive_uncertainty(accumulated_probabilities: np.ndar
     return (np.clip(signal, 0.0, 1.0), {'mean_ambiguity': float(ambiguity.mean()), 'mean_disagreement': float(disagreement.mean()), 'disagreement_weight': disagreement_weight})
 
 def support_conditioned_noise_normalization(standardized_support: np.ndarray, support_labels: np.ndarray, standardized_query: np.ndarray, exponent: float) -> tuple[np.ndarray, dict[str, float]]:
-    """Partially divide out support-estimated within-class sensor noise.
-
-    A shrinkage covariance is fit to residuals around the labeled support class
-    centroids.  Fractional inverse-eigenvalue gain suppresses coherent nuisance
-    directions without the unstable full whitening induced by tiny supports.
-    """
     classes = np.unique(support_labels)
     centroids = np.stack([standardized_support[support_labels == class_id].mean(0) for class_id in classes])
     residuals = standardized_support - centroids[support_labels]
@@ -78,11 +66,13 @@ def accumulate_population_evidence(penultimate_probabilities: np.ndarray, projec
 def _population_graph(features: np.ndarray, neighbors: int, graph_temperature: float) -> torch.Tensor:
     values = F.normalize(torch.from_numpy(features).float().cuda(), dim=1)
     similarity = values @ values.T
-    similarity.fill_diagonal_(-1.0)
-    effective_neighbors = min(neighbors, max(1, similarity.shape[0] - 1))
-    (top_values, top_indices) = similarity.topk(effective_neighbors, dim=1)
-    edge_weights = torch.softmax(top_values / graph_temperature, dim=1)
     graph = torch.zeros_like(similarity)
+    effective_neighbors = min(neighbors, similarity.shape[0] - 1)
+    if effective_neighbors <= 0:
+        return graph
+    similarity.fill_diagonal_(float('-inf'))
+    top_values, top_indices = similarity.topk(effective_neighbors, dim=1)
+    edge_weights = torch.softmax(top_values / graph_temperature, dim=1)
     graph.scatter_(1, top_indices, edge_weights)
     graph = 0.5 * (graph + graph.T)
     return graph / (graph.sum(1, keepdim=True) + 1e-12)

@@ -19,7 +19,6 @@ def prepare_task(
     num_classes: int,
     standardize: bool = True,
 ) -> PreparedTask:
-    """Apply support-only normalization and form class prototypes."""
     if standardize:
         scaler = StandardScaler().fit(support)
         support = scaler.transform(support)
@@ -51,11 +50,6 @@ def laplacian_shot_predict(
     regularization: float = 0.5,
     iterations: int = 20,
 ) -> np.ndarray:
-    """LaplacianShot bound updates using the paper's binary kNN affinity.
-
-    With unit-normalized features, squared Euclidean prototype distance is the
-    unary potential.  Query labels never enter the update.
-    """
     unary = ((task.query[:, None, :] - task.prototypes[None, :, :]) ** 2).sum(2)
     count = min(neighbors + 1, len(task.query))
     nearest = NearestNeighbors(n_neighbors=count, metric="euclidean").fit(task.query)
